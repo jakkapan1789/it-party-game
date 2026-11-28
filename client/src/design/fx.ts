@@ -1,5 +1,5 @@
 import confetti from 'canvas-confetti';
-import { prefersReducedMotion } from './motion';
+import { isTouchDevice, prefersReducedMotion } from './motion';
 
 // Confetti on one shared full-screen canvas, rendered in a worker so it never blocks input.
 
@@ -18,9 +18,13 @@ function instance() {
   return shoot;
 }
 
+// phones draw half the pieces (and the win's side cannons fire half as often): same look, half the work
+const LIGHT = isTouchDevice();
+
 const fire = (o: confetti.Options) => {
   if (prefersReducedMotion()) return;
-  void instance()({ colors: COLORS, disableForReducedMotion: true, ...o });
+  const particleCount = LIGHT && o.particleCount ? Math.max(3, Math.round(o.particleCount / 2)) : o.particleCount;
+  void instance()({ colors: COLORS, disableForReducedMotion: true, ...o, particleCount });
 };
 
 export const fx = {
@@ -40,7 +44,7 @@ export const fx = {
     const side = () => {
       fire({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0, y: 0.8 } });
       fire({ particleCount: 6, angle: 120, spread: 70, origin: { x: 1, y: 0.8 } });
-      if (Date.now() < end) timers.push(window.setTimeout(side, 50));
+      if (Date.now() < end) timers.push(window.setTimeout(side, LIGHT ? 100 : 50));
     };
     side();
     for (let t = 0; t < ms; t += 900) {

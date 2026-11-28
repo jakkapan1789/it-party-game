@@ -24,8 +24,9 @@ npm run dev              # server :3000, client :5173 (Vite proxy ไป server)
 
 - Host: เปิด `http://localhost:5173/admin` → ใส่ PIN → สร้างห้อง → **เลือกเล่นเกม** → เลือกชุดเกม → เริ่มเกม
 - ผู้เล่น: สแกน QR บนหน้า Host หรือเปิด `/` แล้วใส่รหัสห้อง
-- หน้าแอดมินอื่นๆ: `/admin/games` (เลือกเกม / จัดการชุดเกม), `/admin/questions` (คลังคำถามเกมเลือกภาพ + อัปโหลดรูป),
-  `/admin/quiz-questions` (คลังคำถามเกมตอบคำถาม), `/admin/report` (รายงานผลเกม)
+- หน้าแอดมินอื่นๆ: `/admin/games` (เลือกเกม) → `/admin/games/<เกม>` (รายการชุดเกม)
+  → ปุ่ม **รายละเอียด** `/admin/games/<เกม>/<ชุด>`: จัดลำดับ เพิ่ม/ลบ แก้คำถาม (อัปโหลดรูปได้) **คัดลอกคำถามจากชุดอื่น**
+  แล้วบันทึกหรือเริ่มเกมจากหน้านี้ (ชุดใหม่เริ่มแบบว่าง), `/admin/report` (รายงานผลเกม)
 
 ### เล่นผ่าน WiFi วงเดียวกัน (LAN)
 
@@ -46,10 +47,15 @@ npm start       # Express เสิร์ฟทั้ง API, socket และ�
 | `ADMIN_PIN` | PIN เข้าหน้า Host (**ต้องเปลี่ยน**) |
 | `PORT` | พอร์ต (default 3000; platform ส่วนใหญ่ตั้งให้เอง) |
 | `PUBLIC_URL` | URL สาธารณะสำหรับสร้าง QR เช่น `https://party.example.com` |
-| `DATA_DIR` / `UPLOADS_DIR` | โฟลเดอร์เก็บข้อมูล (คลังคำถาม, ชุดเกม, รายงาน) / รูปที่อัปโหลด (ชี้ไป volume ถาวรได้) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` | เก็บคลังคำถาม, ชุดเกม, รายงาน และรูปที่อัปโหลดใน Supabase (ไม่ใส่ = เก็บเป็นไฟล์) ดู [DEPLOY.md](DEPLOY.md) ส่วนที่ 2 |
+| `DATA_DIR` / `UPLOADS_DIR` | โฟลเดอร์เก็บข้อมูล / รูปที่อัปโหลด เมื่อไม่ได้ใช้ Supabase |
 
 ไฟล์ข้อมูลใน `DATA_DIR`: `game1-questions.json` (เกมเลือกภาพ), `game2-questions.json` (เกมตอบคำถาม),
 `packages.json` (ชุดเกม) และโฟลเดอร์ `reports/` (รายงานผลเกม สร้างเอง)
+ถ้าใช้ Supabase ไฟล์เหล่านี้เป็นแค่ข้อมูลตั้งต้น: ครั้งแรกที่ตารางว่าง server จะ copy ขึ้นไปให้
+
+server อ่านข้อมูลครั้งเดียวตอนเปิดแล้วเก็บในหน่วยความจำ (แก้ผ่านหน้าเว็บจะบันทึกทันที)
+ถ้าแก้ไฟล์ JSON ด้วยมือ ต้อง restart server
 
 ### Deploy บน Render (แนะนำ: Web Service เดียว)
 
@@ -60,13 +66,10 @@ npm start       # Express เสิร์ฟทั้ง API, socket และ�
 
 - New → **Web Service** → เชื่อม repo นี้ · Runtime: Node
 - Build command: `npm install && npm run build` · Start command: `npm start`
-- Environment: `ADMIN_PIN` (**เปลี่ยนจาก 1234**), `PUBLIC_URL` = URL ของ service เช่น `https://it-party-game.onrender.com` (ใช้ทำ QR)
-- **ดิสก์ชั่วคราว**: คลังคำถาม, ชุดเกม, รายงาน และรูปที่อัปโหลดจะ **หายทุกครั้งที่ redeploy/restart**
-  ถ้าต้องเก็บไว้ ให้เพิ่ม Render Disk (แพ็กเสียเงิน) เช่น mount ที่ `/var/data` แล้วตั้ง
-  `DATA_DIR=/var/data/data` และ `UPLOADS_DIR=/var/data/uploads`
-  ครั้งแรกให้ copy ไฟล์ทั้งหมดใน `server/data/` (`game1-questions.json`, `game2-questions.json`, `packages.json`)
-  ไปไว้ใน `DATA_DIR` และรูปใน `server/uploads/` ไปไว้ใน `UPLOADS_DIR`
-  (ถ้าไม่ใช้ Disk ก็เล่นได้ แต่ให้แก้คำถาม/ชุดเกมใน repo แล้ว deploy ใหม่แทน)
+- Environment: `ADMIN_PIN` (**ตัวเลข 6 หลัก เปลี่ยนจาก 123456**), `PUBLIC_URL` = URL ของ service เช่น `https://it-party-game.onrender.com` (ใช้ทำ QR)
+- **ดิสก์ชั่วคราว**: ไฟล์บน server หายทุกครั้งที่หลับ/redeploy/restart → ตั้ง `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`
+  แล้วคลังคำถาม, ชุดเกม, รายงาน และรูปที่อัปโหลดจะอยู่ที่ Supabase ไม่หาย (ขั้นตอน: [DEPLOY.md](DEPLOY.md) ส่วนที่ 2)
+  ทางเลือกอื่น: Render Disk (แพ็กเสียเงิน) แล้วชี้ `DATA_DIR` / `UPLOADS_DIR` ไปที่ disk
 - **รัน instance เดียวเท่านั้น**: สถานะห้องอยู่ในหน่วยความจำ ถ้า scale หลาย instance ผู้เล่นจะกระจายไปคนละห้อง
 - **แพ็กฟรีจะหลับ** เมื่อไม่มีคนใช้ ~15 นาที และใช้เวลาปลุกราว 1 นาที ให้เปิดหน้าเว็บปลุกไว้ก่อนเริ่มงาน
 - WebSocket (WSS) ใช้ได้ปกติบน Render · Socket.io ใช้โดเมนและ path เดียวกับหน้าเว็บ

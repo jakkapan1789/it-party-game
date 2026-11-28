@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { th } from '../../i18n/th';
 import { SPRING_POP } from '../../design';
-import { QuizFrame } from './QuizFrame';
+import { QuizFrame, QuizPhoto } from './QuizFrame';
 
 export type Mark = 'correct' | 'wrong' | null;
 
@@ -72,23 +72,25 @@ export function ImageChoice({ src, index, selected, dimmed, disabled, locked, ma
               onContextMenu={(e) => e.preventDefault()}
               className="quiz-hit [-webkit-touch-callout:none]"
             />
-            {/* sits over the magnifier painted into the frame */}
-            <button type="button" aria-label={th.game.zoom} onClick={onZoom} className="quiz-zoom" />
+            {/* magnifier on the frame's top-right corner: opens the picture full screen */}
+            <button type="button" aria-label={th.game.zoom} onClick={onZoom} className="quiz-zoom">
+              <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                <circle cx="10.5" cy="10.5" r="6" />
+                <path d="m15 15 5.5 5.5" />
+              </svg>
+            </button>
             {selected && !mark && !locked && <span className="quiz-chip is-picked">✓ {th.game.picked}</span>}
             {mark && <span className={`quiz-chip is-mark ${mark === 'correct' ? 'is-go' : 'is-stop'}`}>{mark === 'correct' ? '✓' : '✕'}</span>}
           </>
         }
       >
-        <img
+        <QuizPhoto
           src={src}
-          alt=""
-          draggable={false}
-          decoding="async"
           // React 18 doesn't know fetchPriority; pass the DOM attribute as-is
           {...{ fetchpriority: priority ? 'high' : 'auto' }}
           onLoad={() => setLoaded(true)}
           onError={() => setLoaded(true)}
-          className={`size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
         {!loaded && <span aria-hidden className="img-skeleton absolute inset-0" />}
         {/* solid shade instead of transparency, so the scene behind never shows through a faded card */}

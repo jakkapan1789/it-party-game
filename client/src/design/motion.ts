@@ -32,5 +32,12 @@ export const staggerChildren = (staggerMs = 60, delayMs = 0): Variants => ({
   show: { transition: { staggerChildren: staggerMs / 1000, delayChildren: delayMs / 1000 } },
 });
 
+/**
+ * A phone or tablet (touch, no hover): it gets a lighter version of the decorative effects (fewer petals,
+ * embers and sky lanterns, sparser fireworks, smaller confetti) so the game stays smooth. Same media query
+ * the CSS uses (`@media (hover: none)`).
+ */
+export const isTouchDevice = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
+
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

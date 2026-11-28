@@ -22,7 +22,7 @@ const opt = (name, dflt) => {
 const N = Number(args.find((a) => /^\d+$/.test(a)) ?? 30);
 const DELAY = Number(opt('delay', 400));
 const url = process.env.URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
-const PIN = process.env.ADMIN_PIN ?? '1234';
+const PIN = process.env.ADMIN_PIN ?? '123456';
 const AVATARS = 6; // keep in sync with AVATAR_COUNT in shared/src/types.ts
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -54,12 +54,17 @@ export default function PlayerRoom() {
       clearPlayerSession();
       nav('/?kicked=1', { replace: true });
     };
+    const onClosed = () => {
+      clearPlayerSession();
+      nav('/?closed=1', { replace: true });
+    };
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('room:state', onState);
     socket.on('error', onError);
     socket.on('player:kicked', onKicked);
+    socket.on('room:closed', onClosed);
     if (socket.connected) join();
     else socket.connect();
 
@@ -69,6 +74,7 @@ export default function PlayerRoom() {
       socket.off('room:state', onState);
       socket.off('error', onError);
       socket.off('player:kicked', onKicked);
+      socket.off('room:closed', onClosed);
     };
   }, [nav]);
 

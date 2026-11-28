@@ -16,22 +16,6 @@
     "timeLimitSec": 10
   },
   {
-    "id": "q1",
-    "prompt": "เลือกภาพที่เป็นหมา",
-    "images": [
-      {
-        "id": "a",
-        "src": "/uploads/placeholder-dog.svg"
-      },
-      {
-        "id": "b",
-        "src": "/uploads/placeholder-muffin.svg"
-      }
-    ],
-    "correctImageId": "a",
-    "timeLimitSec": 10
-  },
-  {
     "id": "q3",
     "prompt": "เลือกภาพที่เป็นแมว",
     "images": [
@@ -46,6 +30,22 @@
     ],
     "correctImageId": "a",
     "timeLimitSec": 8
+  },
+  {
+    "id": "q1",
+    "prompt": "เลือกภาพที่เป็นหมา",
+    "images": [
+      {
+        "id": "a",
+        "src": "/uploads/placeholder-dog.svg"
+      },
+      {
+        "id": "b",
+        "src": "/uploads/placeholder-muffin.svg"
+      }
+    ],
+    "correctImageId": "a",
+    "timeLimitSec": 10
   },
   {
     "id": "q4",

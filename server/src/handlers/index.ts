@@ -143,6 +143,29 @@ export function registerHandlers(io: IO, rooms: RoomManager, game: GameControlle
       attachAdmin(socket, rooms.createRoom());
     });
 
+    socket.on('admin:closeRoom', () => {
+      if (!requireAdmin(socket)) return;
+      const room = socket.data.roomCode ? rooms.getRoom(socket.data.roomCode) : undefined;
+      if (!room) return fail(socket, 'ROOM_NOT_FOUND', 'No active room');
+      const code = room.code;
+      game.dispose(room);
+      clearTimeout(pending.get(code));
+      pending.delete(code);
+      // tell everyone in it, then detach their sockets so a later disconnect/answer can't touch the room
+      for (const name of [playersRoom(code), adminsRoom(code)]) io.to(name).emit('room:closed');
+      for (const p of room.players.values()) {
+        const s = p.socketId ? io.sockets.sockets.get(p.socketId) : undefined;
+        if (s) {
+          s.data.roomCode = undefined;
+          s.data.playerId = undefined;
+        }
+      }
+      for (const s of io.sockets.sockets.values()) if (s.data.isAdmin && s.data.roomCode === code) s.data.roomCode = undefined;
+      io.in(playersRoom(code)).socketsLeave(playersRoom(code));
+      io.in(adminsRoom(code)).socketsLeave(adminsRoom(code));
+      rooms.deleteRoom(code);
+    });
+
     socket.on('admin:reconnect', (raw) => {
       if (!requireAdmin(socket)) return;
       const p = parse(socket, adminReconnectSchema, raw);

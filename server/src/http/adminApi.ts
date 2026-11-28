@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { rename, unlink, writeFile } from 'node:fs/promises';
+import { rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { pinMatches } from '../auth';
-import { QUESTIONS_FILE, questionSchema } from '../games/pickImage';
-import { QUIZ_QUESTIONS_FILE, quizQuestionSchema } from '../games/quiz';
+import { questionSchema } from '../games/pickImage';
+import { quizQuestionSchema } from '../games/quiz';
+import { getDoc, publishUpload, setDoc, uploadUrlPrefix, type DocKey } from '../store/persist';
 import { gameModules } from '../games';
 import { loadPackages, savePackages } from '../packages';
 import { packagesSchema, type GameInfo } from '@ng/shared';
@@ -45,10 +45,16 @@ function requireAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+/** Only images this server handed out: /uploads/… or, in Supabase mode, our own bucket. */
+const isOwnImage = (src: string) => {
+  const prefix = uploadUrlPrefix();
+  return src.startsWith('/uploads/') || (!!prefix && src.startsWith(prefix) && !src.slice(prefix.length).includes('/'));
+};
+
 const questionsSchema = z
   .array(
-    questionSchema.refine((q) => q.images.every((i) => i.src.startsWith('/uploads/')), {
-      message: 'image src must start with /uploads/',
+    questionSchema.refine((q) => q.images.every((i) => isOwnImage(i.src)), {
+      message: 'image src must be an image uploaded here',
     }),
   )
   .min(1)
@@ -118,43 +124,28 @@ export function adminApi(getRoom: (code: string) => Room | undefined): Router {
   const r = Router();
   r.use('/api/admin', requireAdmin);
 
-  r.get('/api/admin/questions', (_req, res) => {
-    res.json(JSON.parse(readFileSync(QUESTIONS_FILE, 'utf8')));
-  });
-
-  r.get('/api/admin/quiz-questions', (_req, res) => {
-    try {
-      res.json(JSON.parse(readFileSync(QUIZ_QUESTIONS_FILE, 'utf8')));
-    } catch {
-      res.json([]);
-    }
-  });
-
-  r.put('/api/admin/quiz-questions', express.json({ limit: '1mb' }), async (req, res) => {
-    const parsed = quizQuestionsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return void res.status(400).json({ error: 'invalid', issues: parsed.error.issues.slice(0, 10).map((i) => ({ path: i.path.join('.'), message: i.message })) });
-    }
-    const tmp = path.join(path.dirname(QUIZ_QUESTIONS_FILE), `.quiz-${randomBytes(4).toString('hex')}.tmp`);
-    await writeFile(tmp, JSON.stringify(parsed.data, null, 2), 'utf8');
-    await rename(tmp, QUIZ_QUESTIONS_FILE);
-    res.json({ ok: true, count: parsed.data.length });
-  });
-
-  r.put('/api/admin/questions', express.json({ limit: '1mb' }), async (req, res) => {
-    const parsed = questionsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return void res.status(400).json({
-        error: 'invalid',
-        issues: parsed.error.issues.slice(0, 10).map((i) => ({ path: i.path.join('.'), message: i.message })),
-      });
-    }
-    // Write-then-rename so a crash mid-write can't leave a half-written question file.
-    const tmp = path.join(path.dirname(QUESTIONS_FILE), `.questions-${randomBytes(4).toString('hex')}.tmp`);
-    await writeFile(tmp, JSON.stringify(parsed.data, null, 2), 'utf8');
-    await rename(tmp, QUESTIONS_FILE);
-    res.json({ ok: true, count: parsed.data.length });
-  });
+  // Question banks: read from memory, saved through the store (files or Supabase).
+  const bank = (route: string, key: DocKey, schema: z.ZodTypeAny) => {
+    r.get(route, (_req, res) => res.json(getDoc(key) ?? []));
+    r.put(route, express.json({ limit: '1mb' }), async (req, res) => {
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return void res.status(400).json({
+          error: 'invalid',
+          issues: parsed.error.issues.slice(0, 10).map((i) => ({ path: i.path.join('.'), message: i.message })),
+        });
+      }
+      try {
+        await setDoc(key, parsed.data);
+        res.json({ ok: true, count: (parsed.data as unknown[]).length });
+      } catch (e) {
+        console.error(`Saving ${key} failed:`, e);
+        res.status(500).json({ error: 'save_failed' });
+      }
+    });
+  };
+  bank('/api/admin/questions', 'game1-questions', questionsSchema);
+  bank('/api/admin/quiz-questions', 'game2-questions', quizQuestionsSchema);
 
   // Games the server can run + saved packages (playlists of games) the host picks from before starting.
   r.get('/api/admin/games', (_req, res) => {
@@ -173,8 +164,13 @@ export function adminApi(getRoom: (code: string) => Room | undefined): Router {
     }
     const unknown = parsed.data.map((p) => p.moduleId).find((id) => !gameModules.has(id));
     if (unknown) return void res.status(400).json({ error: 'invalid', issues: [{ path: 'moduleId', message: `unknown game "${unknown}"` }] });
-    await savePackages(parsed.data);
-    res.json({ ok: true, count: parsed.data.length });
+    try {
+      await savePackages(parsed.data);
+      res.json({ ok: true, count: parsed.data.length });
+    } catch (e) {
+      console.error('Saving packages failed:', e);
+      res.status(500).json({ error: 'save_failed' });
+    }
   });
 
   // Live report of a room (also works mid-game, covering the questions revealed so far).
@@ -186,13 +182,23 @@ export function adminApi(getRoom: (code: string) => Room | undefined): Router {
   });
 
   r.get('/api/admin/reports', async (_req, res) => {
-    res.json(await listReports());
+    try {
+      res.json(await listReports());
+    } catch (e) {
+      console.error('Listing reports failed:', e);
+      res.status(500).json({ error: 'load_failed' });
+    }
   });
 
   r.get('/api/admin/reports/:id', async (req, res) => {
-    const report = await loadReport(req.params.id);
-    if (!report) return void res.status(404).json({ error: 'not_found' });
-    res.json(report);
+    try {
+      const report = await loadReport(req.params.id);
+      if (!report) return void res.status(404).json({ error: 'not_found' });
+      res.json(report);
+    } catch (e) {
+      console.error('Loading report failed:', e);
+      res.status(500).json({ error: 'load_failed' });
+    }
   });
 
   r.post('/api/admin/upload', (req, res) => {
@@ -204,8 +210,15 @@ export function adminApi(getRoom: (code: string) => Room | undefined): Router {
       if (!req.file) return void res.status(415).json({ error: 'unsupported_type' });
       const file = req.file;
       shrinkUpload(file.path)
-        .then((name) => (name ? res.json({ src: `/uploads/${name}` }) : res.status(415).json({ error: 'unsupported_type' })))
-        .catch(() => res.status(500).json({ error: 'upload_failed' }));
+        .then(async (name) => {
+          if (!name) return void res.status(415).json({ error: 'unsupported_type' });
+          const type = name.endsWith('.gif') ? 'image/gif' : 'image/webp';
+          res.json({ src: await publishUpload(path.join(path.dirname(file.path), name), type) });
+        })
+        .catch((e) => {
+          console.error('Upload failed:', e);
+          res.status(500).json({ error: 'upload_failed' });
+        });
     });
   });
 

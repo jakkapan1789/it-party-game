@@ -6,7 +6,7 @@ import { clock } from '../../lib/clock';
 import { sfx } from '../../lib/sfx';
 import { th } from '../../i18n/th';
 import { Card, CountUp, PromptBanner, SPRING_POP, TimerBar } from '../../design';
-import { QuizFrame } from './QuizFrame';
+import { QuizFrame, QuizPhoto } from './QuizFrame';
 import { useBeforeStart } from '../../core/QuestionIntro';
 
 const IMG = 'min(var(--host-card-h, 40vh), 32vw)'; // card width; the frame is ~1.03× as tall. Smaller on short screens (index.css)
@@ -59,7 +59,7 @@ export default function HostView({ feed }: HostViewProps) {
                 transition={!verdict && revealing ? { x: { duration: 0.35, repeat: Infinity } } : { duration: 0.45 }}
               >
                 <QuizFrame index={i} state={verdict && isCorrect ? 'is-correct' : ''}>
-                  <img src={img.src} alt="" className="size-full object-cover" />
+                  <QuizPhoto src={img.src} />
                   {/* solid shade for the wrong picture instead of transparency, so the scene never shows through */}
                   <span
                     aria-hidden

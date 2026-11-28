@@ -173,6 +173,13 @@ export class GameController {
   }
 
   /** "Play again" in the same room: back to the lobby with everyone still in, scores wiped. Only after the game has ended. */
+  /** The room is being closed: stop its timers so nothing fires for a room that no longer exists. */
+  dispose(room: Room) {
+    clearTimeout(room.game?.round?.timer);
+    clearTimeout(this.countTimers.get(room.code));
+    this.countTimers.delete(room.code);
+  }
+
   restart(room: Room): Result {
     if (room.phase !== 'ENDED') return 'WRONG_PHASE';
     clearTimeout(room.game?.round?.timer);

@@ -1,10 +1,7 @@
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { GameReport, ReportPlayer, ReportQuestion, ReportSummary } from '@ng/shared';
-import { DATA_DIR } from '../paths';
+import { allReports, getReport, putReport } from '../store/persist';
 import type { Room } from './types';
 
-export const REPORTS_DIR = path.join(DATA_DIR, 'reports');
 const ID_RE = /^\d{8}T\d{6}-\d{6}$/;
 export const isReportId = (s: string) => ID_RE.test(s);
 
@@ -77,37 +74,19 @@ export function buildReport(room: Room): GameReport | undefined {
   };
 }
 
-/** Write-then-rename so a crash can't leave a half-written report. Called after every reveal and at the end. */
+/** Called after every reveal and at the end (overwrites the same id). */
 export async function saveReport(report: GameReport) {
-  await mkdir(REPORTS_DIR, { recursive: true });
-  const file = path.join(REPORTS_DIR, `${report.id}.json`);
-  const tmp = `${file}.tmp`;
-  await writeFile(tmp, JSON.stringify(report), 'utf8');
-  await rename(tmp, file);
+  await putReport(report);
 }
 
 export async function loadReport(id: string): Promise<GameReport | undefined> {
-  if (!isReportId(id)) return undefined; // also blocks path traversal
-  try {
-    return JSON.parse(await readFile(path.join(REPORTS_DIR, `${id}.json`), 'utf8')) as GameReport;
-  } catch {
-    return undefined;
-  }
+  if (!isReportId(id)) return undefined; // also blocks path traversal in file mode
+  return getReport(id);
 }
 
 export async function listReports(): Promise<ReportSummary[]> {
-  let files: string[];
-  try {
-    files = await readdir(REPORTS_DIR);
-  } catch {
-    return [];
-  }
-  const out: ReportSummary[] = [];
-  for (const f of files) {
-    const id = f.replace(/\.json$/, '');
-    if (!f.endsWith('.json') || !isReportId(id)) continue;
-    const r = await loadReport(id);
-    if (r) out.push({ id, roomCode: r.roomCode, startedAt: r.startedAt, endedAt: r.endedAt, playerCount: r.players.length, questionCount: r.questions.length, totalQuestions: r.totalQuestions });
-  }
-  return out.sort((a, b) => b.startedAt - a.startedAt);
+  return (await allReports())
+    .filter((r) => r && isReportId(r.id))
+    .map((r) => ({ id: r.id, roomCode: r.roomCode, startedAt: r.startedAt, endedAt: r.endedAt, playerCount: r.players.length, questionCount: r.questions.length, totalQuestions: r.totalQuestions }))
+    .sort((a, b) => b.startedAt - a.startedAt);
 }

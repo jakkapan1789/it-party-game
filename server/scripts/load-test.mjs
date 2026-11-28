@@ -6,7 +6,7 @@ import { io } from 'socket.io-client';
 
 const N = Number(process.argv[2] ?? 100);
 const url = process.env.URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
-const PIN = process.env.ADMIN_PIN ?? '1234';
+const PIN = process.env.ADMIN_PIN ?? '123456';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mk = () => io(url, { transports: ['websocket'], reconnection: false });
 const once = (s, ev, ms = 10000) =>

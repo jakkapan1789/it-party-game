@@ -27,9 +27,9 @@ export { default as dragonLanternLUrl } from './assets/dragon-lantern-l.webp';
 export { default as dragonLanternRUrl } from './assets/dragon-lantern-r.webp';
 // In-game scoreboard frame (from prep-asset/Ornate Chinese-Inspired Scoreboard UI Frame.png, trimmed 2102×681, saved 900px wide).
 export { default as scoreboardFrameUrl } from './assets/scoreboard-frame.webp';
-// Quiz picture frames A and B (from prep-asset/Ornate A and B Quiz Frames.png): cream window made transparent, 640px wide. See QuizFrame.
-export { default as quizFrameAUrl } from './assets/quiz-frame-a.webp';
-export { default as quizFrameBUrl } from './assets/quiz-frame-b.webp';
+// Quiz picture frame (from prep-asset/Glossy Red and Gold Ornate Frame.png): empty transparent window, trimmed, 720px wide.
+// The A/B badge and zoom button are HTML on its corners. See QuizFrame.
+export { default as quizFrameUrl } from './assets/quiz-frame.webp';
 // Answer/submit banner (from prep-asset/Glossy Golden Dragon Game Banner.png, trimmed 2079×577, 900px wide; the green panel is blank, text goes on top).
 export { default as submitBannerUrl } from './assets/submit-banner.webp';
 // Result card frame (from prep-asset/Glossy Gold-and-Red Game UI Frame.png, trimmed 1709×858, 760px wide; no text in the art). See ResultFrame.
@@ -52,16 +52,24 @@ import rank3 from './assets/rank-3.webp';
 import rank4 from './assets/rank-4.webp';
 // Rank medals (from prep-asset/Glossy Game Rank Badge Collection.png): 1st crown, 2nd silver, 3rd bronze, 4th+ coin; 510×572 art, disc centred at 50% / 59.4%. See RankBadge.
 export const rankBadgeUrls = [rank1, rank2, rank3, rank4];
+// Host login/menu title: "Host ควบคุมเกม · ระบบสำหรับผู้ดูแล (Admin)" with a crown, painted in (from prep-asset/Ornate Red-Gold Admin Game Banner.png, trimmed 2087×682, 1000px wide).
+export { default as adminBannerUrl } from './assets/admin-banner.webp';
+// Host login button: red plaque with lanterns, "เข้าสู่ระบบ" painted in (from prep-asset/Thai Fantasy Login Button.png, trimmed 1713×589, 1000px wide).
+export { default as loginButtonUrl } from './assets/login-button.webp';
 // Room-code entry panel (from prep-asset/Festive Thai Room Code Panel.png, trimmed, 1000px wide).
 export { default as roomCodePanelUrl } from './assets/room-code-panel.webp';
+// Host PIN panel: "PIN ผู้ดูแล" title and six boxes painted in (from prep-asset/Ornate Thai PIN Administrator Frame.png, trimmed 1667×741, 1000px wide).
+export { default as pinPanelUrl } from './assets/pin-panel.webp';
 // Nickname entry panel (from prep-asset/Thai Fantasy Nickname Input Panel.png, trimmed, 1000px wide).
 export { default as nicknamePanelUrl } from './assets/nickname-panel.webp';
 // Join button: the dragon "เข้าร่วม" plaque (from prep-asset/Chibi Dragon Join Button.png, trimmed, 1000px wide; the label is part of the art).
 export { default as joinButtonUrl } from './assets/join-button.webp';
 // Waiting-room banner (from prep-asset/Ornate Thai Game Lobby Banner.png, trimmed, 1000px wide; says "ห้องรอเข้าร่วมเกม").
 export { default as lobbyBannerUrl } from './assets/lobby-banner.webp';
-// Title banner: the IT PARTY logo (from prep-asset/Neon IT Party Tech Banner.png, trimmed, 1000px wide).
-export { default as titleBannerUrl } from './assets/title-banner.webp';
+// Title logo: the IT PARTY pagoda sign (from prep-asset/ChatGPT Image Nov 20, 2026, 08_22_28 PM-1.png, trimmed, 1000px wide).
+export { default as titleLogoUrl } from './assets/title-logo.webp';
+// Lantern hung at each side of the title logo (from prep-asset/ChatGPT Image Nov 20, 2026, 08_22_30 PM-2.png, trimmed, 300px wide).
+export { default as titleLanternUrl } from './assets/title-lantern.webp';
 
 import scorePill from './assets/score-pill.webp';
 // Score pill (from prep-asset/Glossy Purple Star Badge Frame.png): gold-rimmed purple capsule with a star on the left; the number is HTML over it.
@@ -90,3 +98,12 @@ import neonPanel from './assets/neon-panel.webp';
 // Packages panel (from prep-asset/Futuristic Neon Game UI Panel.png, trimmed 1137×1238, kept at full size so the
 // 9-slice numbers are art pixels: top 300 (tab + chamfers), bottom 270 (wave corners), sides not sliced). See NeonPanel.
 export const neonPanelUrl = neonPanel;
+// Bottom action bar of the host pages (from prep-asset/Neon Blue and Gold Gem Footer Panel.png), cut so it can span any
+// width without stretching the clouds or the gem: left cap (0–25%), centre with the gem (25–75%), right cap, and 1px
+// filler columns taken at the cuts (the rim is flat there). 240px tall. See .gem-footer in index.css.
+import gemFooterL from './assets/gem-footer-l.webp';
+import gemFooterC from './assets/gem-footer-c.webp';
+import gemFooterR from './assets/gem-footer-r.webp';
+import gemFooterFl from './assets/gem-footer-fl.webp';
+import gemFooterFr from './assets/gem-footer-fr.webp';
+export const gemFooterUrls = { l: gemFooterL, c: gemFooterC, r: gemFooterR, fl: gemFooterFl, fr: gemFooterFr };

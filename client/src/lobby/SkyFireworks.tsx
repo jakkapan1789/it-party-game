@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from './useLobbyMotion';
+import { isTouchDevice } from '../design/motion';
 
 interface Particle {
   x: number;
@@ -28,7 +29,9 @@ export function SkyFireworks({ running }: { running: boolean }) {
     if (!cv || !running || prefersReducedMotion()) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // phones: a burst every ~3.5–5.5 s of ~30 sparks, drawn at 1.5x at most
+    const light = isTouchDevice();
+    const dpr = Math.min(window.devicePixelRatio || 1, light ? 1.5 : 2);
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -52,7 +55,7 @@ export function SkyFireworks({ running }: { running: boolean }) {
       const cx = w * (0.1 + Math.random() * 0.8);
       const cy = h * (0.18 + Math.random() * 0.55);
       const col = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const n = 44 + Math.floor(Math.random() * 18);
+      const n = light ? 26 + Math.floor(Math.random() * 10) : 44 + Math.floor(Math.random() * 18);
       const speed = 55 + Math.random() * 45;
       parts.push({ x: cx, y: cy, vx: 0, vy: 0, life: 0, max: 0.28, size: 16, col }); // flash at the centre
       for (let i = 0; i < n; i++) {
@@ -67,7 +70,7 @@ export function SkyFireworks({ running }: { running: boolean }) {
       last = t;
       if (t >= nextBurst && parts.length < 300) {
         burst();
-        nextBurst = t + 2000 + Math.random() * 1500;
+        nextBurst = t + (light ? 3500 : 2000) + Math.random() * (light ? 2000 : 1500);
       }
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';

@@ -42,10 +42,10 @@ export const startOnReturn = {
   },
 };
 
-/** Per-game extras the server doesn't send: where its question bank is edited and a one-line description. */
-export const GAME_META: Record<string, { editPath: string; blurb: string; icon: string }> = {
-  pickImage: { editPath: '/admin/questions', blurb: 'โจทย์ + ภาพ 2 ภาพ ให้เลือกภาพที่ถูก', icon: '🖼️' },
-  quiz: { editPath: '/admin/quiz-questions', blurb: 'โจทย์ข้อความ ตอบด้วยตัวเลือก A–D', icon: '❓' },
+/** Per-game extras the server doesn't send: a one-line description and a fallback icon. */
+export const GAME_META: Record<string, { blurb: string; icon: string }> = {
+  pickImage: { blurb: 'โจทย์ + ภาพ 2 ภาพ ให้เลือกภาพที่ถูก', icon: '🖼️' },
+  quiz: { blurb: 'โจทย์ข้อความ ตอบด้วยตัวเลือก A–D', icon: '❓' },
 };
 
 /** Games + saved packages from the server (admin PIN needed). */

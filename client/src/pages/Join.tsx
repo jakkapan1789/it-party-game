@@ -21,7 +21,9 @@ export default function Join() {
   // No picker on this screen any more: each player still gets a random avatar for the room.
   const [avatarId] = useState(() => Math.floor(Math.random() * AVATAR_COUNT));
   const [busy, setBusy] = useState(false);
-  const [alert, setAlert] = useState<AlertMessage | null>(params.get('kicked') ? { id: 1, text: th.join.kicked } : null);
+  const [alert, setAlert] = useState<AlertMessage | null>(
+    params.get('kicked') ? { id: 1, text: th.join.kicked } : params.get('closed') ? { id: 1, text: th.join.roomClosed } : null,
+  );
   const closeAlert = useCallback(() => setAlert(null), []);
   const [errorField, setErrorField] = useState<'code' | 'nickname'>();
   const [errorTick, setErrorTick] = useState(0); // bumps on every refusal → the red field shakes again

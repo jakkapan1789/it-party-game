@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const base = `http://localhost:${process.env.PORT ?? 3000}`;
-const PIN = process.env.ADMIN_PIN ?? '1234';
+const PIN = process.env.ADMIN_PIN ?? '123456';
 const uploadsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads');
 const H = { 'x-admin-pin': PIN };
 let fails = 0;
@@ -38,9 +38,12 @@ check('bytes that are not an image rejected (415)', (await upload(new Uint8Array
 
 const ok = await upload(png, 'image/png', '../../evil name.png');
 const { src } = await ok.json();
-check('png accepted, re-encoded to webp under a random name', ok.status === 200 && /^\/uploads\/[0-9a-f]{18}\.webp$/.test(src), src);
-const served = await fetch(`${base}${src}`);
-check('uploaded image is served with nosniff', served.status === 200 && served.headers.get('x-content-type-options') === 'nosniff');
+// local mode: /uploads/<name>; Supabase mode: <project>/storage/v1/object/public/uploads/<name>
+check('png accepted, re-encoded to webp under a random name', ok.status === 200 && /(^\/uploads\/|\/storage\/v1\/object\/public\/uploads\/)[0-9a-f]{18}\.webp$/.test(src), src);
+const local = src.startsWith('/uploads/');
+const served = await fetch(local ? `${base}${src}` : src);
+check('uploaded image is served', served.status === 200 && (served.headers.get('content-type') ?? '').startsWith('image/webp'));
+if (local) check('uploaded image is served with nosniff', served.headers.get('x-content-type-options') === 'nosniff');
 
 const q = (id, extra = {}) => ({ id, prompt: 'ทดสอบ', images: [{ id: 'a', src }, { id: 'b', src }], correctImageId: 'a', timeLimitSec: 7, ...extra });
 check('duplicate ids rejected', (await put([q('x'), q('x')])).status === 400);

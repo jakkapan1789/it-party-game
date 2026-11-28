@@ -14,6 +14,7 @@ import { GameController } from './core/GameController';
 import { gameModules, DEFAULT_GAME_ID } from './games';
 import type { SocketData } from './core/socketTypes';
 import { adminApi } from './http/adminApi';
+import { initStore, storageName } from './store/persist';
 import { CLIENT_DIST, ROOT, UPLOADS_DIR } from './paths';
 import path from 'node:path';
 
@@ -76,6 +77,13 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
 const introMs = Math.max(0, Number(process.env.QUESTION_INTRO_MS ?? 3000) || 0);
 registerHandlers(io, rooms, new GameController(io, gameModules, DEFAULT_GAME_ID, introMs));
 
+// load questions/packages (files or Supabase) before taking any traffic
+try {
+  await initStore();
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+}
 httpServer.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+  console.log(`Server listening on http://localhost:${PORT} (data: ${storageName()})`);
 });

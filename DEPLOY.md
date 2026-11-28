@@ -1,4 +1,4 @@
-# Deploy เกมขึ้น Render + ใส่โดเมนจาก Cloudflare
+# Deploy เกมขึ้น Render + เก็บข้อมูลที่ Supabase + ใส่โดเมนจาก Cloudflare
 
 เกมนี้ deploy เป็น **Web Service ตัวเดียว** บน Render: หน้าเว็บ, API และ Socket.io (WebSocket) ออกจาก server ตัวเดียวกัน
 ไม่ต้องแยก frontend/backend และ **ไม่ต้องสร้าง Static Site**
@@ -29,10 +29,12 @@
 
 | Key | Value | หมายเหตุ |
 |---|---|---|
-| `ADMIN_PIN` | PIN ของคุณ | **ห้ามใช้ 1234** (ค่าตัวอย่างใน repo) |
+| `ADMIN_PIN` | PIN ตัวเลข 6 หลักของคุณ | **ห้ามใช้ 123456** (ค่าตัวอย่างใน repo) |
 | `NODE_VERSION` | `22` | ให้ตรงกับเครื่องที่ทดสอบ |
 | `PUBLIC_URL` | URL ของเกม | ใส่หลัง deploy ครั้งแรก (ดูข้อ 4) ใช้ทำ QR |
 | `QUESTION_INTRO_MS` | `3000` | ไม่ใส่ก็ได้ (ค่าเริ่มต้น 3000; 0 = ปิดนับถอยหลัง 3-2-1) |
+| `SUPABASE_URL` | URL โปรเจกต์ Supabase | แนะนำ ดู **ส่วนที่ 2** (ไม่ใส่ = เก็บเป็นไฟล์ ซึ่งหายเมื่อ server หลับ) |
+| `SUPABASE_SERVICE_KEY` | secret key ของ Supabase | ใส่คู่กับ `SUPABASE_URL` เท่านั้น |
 
 `PORT` ไม่ต้องใส่ Render ตั้งให้เอง
 
@@ -50,11 +52,9 @@
 ### ข้อจำกัดของแพ็กฟรี
 
 - **หลับเมื่อไม่มีคนใช้ ~15 นาที** ครั้งแรกหลังหลับจะเปิดช้าราว 1 นาที → ก่อนเริ่มงานให้เปิดหน้า `/admin` ปลุกไว้ก่อน
-- **ข้อมูลไม่ถาวร**: คำถาม, ชุดเกม, รูปที่อัปโหลด และรายงานที่แก้ผ่านหน้าเว็บ **หายเมื่อ redeploy/restart**
-  - วิธีง่าย: แก้ไฟล์ใน repo (`server/data/*.json`, รูปใน `server/uploads/`) แล้ว push → Render deploy ใหม่เอง
-  - วิธีถาวร: อัปเป็นแพ็กเสียเงิน แล้วเพิ่ม **Disk** เช่น mount ที่ `/var/data` และตั้ง
-    `DATA_DIR=/var/data/data`, `UPLOADS_DIR=/var/data/uploads`
-    (ครั้งแรก copy `game1-questions.json`, `game2-questions.json`, `packages.json` และรูปใน `server/uploads/` ไปไว้ที่นั่น)
+- **ดิสก์ไม่ถาวร**: ไฟล์บน server หายทุกครั้งที่หลับ / restart / redeploy
+  - ถ้าตั้ง **Supabase** (ส่วนที่ 2) คำถาม ชุดเกม รูป และรายงาน จะเก็บที่ Supabase → ไม่หาย ✅
+  - ถ้าไม่ตั้ง: ที่แก้ผ่านหน้าเว็บจะหาย ต้องแก้ไฟล์ใน repo (`server/data/*.json`) แล้ว push แทน
 - 750 ชั่วโมงฟรีต่อเดือน (พอเปิดได้ทั้งเดือนสำหรับ 1 service)
 - **ห้าม scale หลาย instance**: สถานะห้องอยู่ในหน่วยความจำของเครื่องเดียว
 - วันงานจริงที่คนเล่นพร้อมกันเยอะ แนะนำอัปเป็นแพ็กเสียเงินชั่วคราว (ไม่หลับ, เสถียรกว่า)
@@ -65,7 +65,53 @@ push ขึ้น branch `main` → Render build และ deploy ใหม่�
 
 ---
 
-## ส่วนที่ 2: ใส่โดเมนจาก Cloudflare
+## ส่วนที่ 2: เก็บข้อมูลไว้ที่ Supabase (ไม่หายเมื่อ server หลับ)
+
+server จะเก็บ **คำถาม, ชุดเกม, รายงาน** ในตาราง และ **รูปที่อัปโหลด** ใน Storage ของ Supabase
+ระหว่างเล่นเกมไม่ได้เรียก Supabase เลย (ทุกอย่างอยู่ในหน่วยความจำ) → ไม่ทำให้เกมช้า
+
+### 1. สร้างโปรเจกต์
+
+1. สมัคร/เข้า <https://supabase.com/dashboard> → **New project**
+2. Region: **Southeast Asia (Singapore)** ← ให้ตรงกับ Render
+3. ตั้ง Database password (เก็บไว้ แต่เกมไม่ได้ใช้) → Create
+
+### 2. สร้างตาราง
+
+1. เมนู **SQL Editor** → **New query**
+2. copy เนื้อหาไฟล์ `server/supabase/schema.sql` ทั้งไฟล์ไปวาง → **Run**
+   (สร้างตาราง `docs`, `reports` และ bucket `uploads`; รันซ้ำได้ ไม่ทำข้อมูลหาย)
+
+### 3. เอา URL + key
+
+**Project Settings → API** (หรือ **API Keys**)
+
+- **Project URL** → ใส่เป็น `SUPABASE_URL`
+- **service_role** key หรือ **Secret key** (`sb_secret_…`) → ใส่เป็น `SUPABASE_SERVICE_KEY`
+
+> ⚠️ key นี้เข้าถึงข้อมูลได้ทุกอย่าง ใส่แค่ใน `.env` บนเครื่อง และ Environment ของ Render
+> **ห้าม commit ขึ้น Git** และห้ามใช้ anon/publishable key แทน (ตารางล็อกไว้ อ่านเขียนไม่ได้)
+
+### 4. ใส่ค่าแล้วเปิด server
+
+- บนเครื่อง: เพิ่ม 2 บรรทัดใน `.env` แล้ว `npm run dev`
+- บน Render: **Environment** → เพิ่ม `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` → Save (deploy ใหม่เอง)
+
+log ตอนเปิดต้องขึ้น `Server listening on … (data: supabase)`
+
+**ครั้งแรก** ที่ตารางยังว่าง server จะ copy คำถามและชุดเกมจาก `server/data/*.json` ใน repo ขึ้นไปให้เอง
+หลังจากนั้นแก้ผ่านหน้าเว็บได้เลย ไฟล์ใน repo จะไม่ถูกใช้อีก (ถ้าอยากเริ่มใหม่จากไฟล์ ให้ลบแถวในตาราง `docs` แล้ว restart)
+
+### ข้อควรรู้
+
+- แพ็กฟรีของ Supabase จะ **พักโปรเจกต์ถ้าไม่มีการใช้งาน 7 วัน** → ก่อนวันงานเข้า dashboard กด Restore/เปิดไว้
+  ถ้า server เปิดตอน Supabase ยังพักอยู่ จะลองต่อ 5 ครั้งแล้วหยุด (ดู log) → เปิด Supabase แล้วกด **Manual Deploy → Restart** ใน Render
+- รูปเก่าที่อยู่ใน repo (`/uploads/placeholder-*.svg`) ยังใช้ได้ รูปที่อัปโหลดใหม่จะเป็นลิงก์ของ Supabase
+- รายงานผลเกมเก็บถาวรแล้ว เปิดดูย้อนหลังได้ที่ `/admin/report`
+
+---
+
+## ส่วนที่ 3: ใส่โดเมนจาก Cloudflare
 
 ตัวอย่างใช้ `party.example.com` (subdomain) — แนะนำแบบนี้ เพราะไม่ไปยุ่งกับเว็บหลักของโดเมน
 ถ้าจะใช้โดเมนหลักเลย (`example.com`) ดูหัวข้อท้ายส่วนนี้
@@ -138,5 +184,6 @@ Render → **Environment** → แก้ `PUBLIC_URL` = `https://party.example.c
 | QR ยังพาไป onrender.com | ยังไม่ได้เปลี่ยน `PUBLIC_URL` |
 | เปิดครั้งแรกช้ามาก | แพ็กฟรีหลับอยู่ รอ ~1 นาที |
 
-อ้างอิง: [Render — Configuring Cloudflare DNS](https://render.com/docs/configure-cloudflare-dns) ·
+อ้างอิง: [Supabase — Storage buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) · [Supabase — API keys](https://supabase.com/docs/guides/api/api-keys) ·
+[Render — Configuring Cloudflare DNS](https://render.com/docs/configure-cloudflare-dns) ·
 [Render — Custom Domains](https://render.com/docs/custom-domains) · [Render — Deploy for Free](https://render.com/docs/free)

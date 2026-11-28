@@ -167,6 +167,8 @@ const vibrate = (pattern: number | number[]) => {
   }
 };
 
+let lastClickAt = -1e9;
+
 export type Intensity = 'calm' | 'play' | 'urgent';
 
 export const sfx = {
@@ -176,7 +178,13 @@ export const sfx = {
     unlocked = true;
     syncMusic();
   },
-  click: () => play([{ f: 660, at: 0, dur: 0.06, vol: 0.08 }]),
+  /** One click per gesture: a second call within 120 ms (e.g. the global admin listener + the button's own call) is skipped. */
+  click: () => {
+    const now = performance.now();
+    if (now - lastClickAt < 120) return;
+    lastClickAt = now;
+    play([{ f: 660, at: 0, dur: 0.06, vol: 0.08 }]);
+  },
   /** `step` 0,1,2… raises the pitch a semitone each time (countdown urgency). */
   tick: (step = 0) => play([{ f: 880 * 2 ** (step / 12), at: 0, dur: 0.07, type: 'triangle', vol: 0.14 }]),
   start: () => play([{ f: 523, at: 0, dur: 0.1 }, { f: 784, at: 0.1, dur: 0.16 }]),
@@ -353,3 +361,23 @@ function syncMusic() {
 
 // Pause when the tab is hidden (phone locked / switched app), resume on return.
 document.addEventListener('visibilitychange', syncMusic);
+
+/**
+ * Host pages (/admin…): every button, link, checkbox, radio and file picker clicks, so no control is silent by
+ * accident. Player pages are left alone: their controls play their own, game-specific sounds.
+ * Opt a control out with data-silent. Runs in the capture phase; sfx.click() dedupes the button's own call.
+ */
+export function installAdminClickSound() {
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!location.pathname.startsWith('/admin')) return;
+      const el = (e.target as Element | null)?.closest?.(
+        'button, a[href], [role="button"], input[type="checkbox"], input[type="radio"], input[type="file"]',
+      ) as (HTMLElement & { disabled?: boolean }) | null;
+      if (!el || el.disabled || el.closest('[data-silent]')) return;
+      sfx.click();
+    },
+    true,
+  );
+}

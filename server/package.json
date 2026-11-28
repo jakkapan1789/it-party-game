@@ -10,10 +10,11 @@
     "typecheck": "tsc -p .",
     "load": "node scripts/load-test.mjs",
     "sim": "node scripts/sim-lobby.mjs",
-    "smoke": "node scripts/smoke-lobby.mjs && node scripts/smoke-game.mjs && node scripts/smoke-admin.mjs"
+    "smoke": "node scripts/smoke-lobby.mjs && node scripts/smoke-game.mjs && node scripts/smoke-admin.mjs && node scripts/smoke-package.mjs"
   },
   "dependencies": {
     "@ng/shared": "*",
+    "@supabase/supabase-js": "^2.119.0",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

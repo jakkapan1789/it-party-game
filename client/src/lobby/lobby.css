@@ -103,6 +103,11 @@ html.lobby-active { background: #0B1FA0 linear-gradient(to bottom, #0B1FA0 0%, #
   100% { transform: translate3d(-24vw, 112svh, 0) rotate(560deg); opacity: 0.6; }
 }
 
+/* phones: half the falling petals, rising embers/lanterns and twinkles (see isTouchDevice for the JS effects) */
+@media (hover: none) {
+  .lobby-petal:nth-child(2n), .ember:nth-child(2n), .sky-lantern:nth-child(3n), .lobby-glint:nth-child(2n) { display: none; }
+}
+
 /* ---------- page column ---------- */
 .lobby-scroll { position: absolute; inset: 0; z-index: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 /* screens that fit exactly one screen (waiting room): nothing here may scroll, only the lists inside */
@@ -143,22 +148,60 @@ html.lobby-active, html.lobby-active body { overscroll-behavior: none; }
 .title-glow {
   position: absolute; inset: -22% -14%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 190, 70, 0.95), rgba(255, 140, 60, 0.4) 58%, transparent);
-  animation: title-breathe 3.4s ease-in-out infinite alternate;
+  will-change: transform, opacity; animation: title-breathe 3.4s ease-in-out infinite alternate;
 }
 @keyframes title-breathe { from { opacity: 0.45; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
 /* a diagonal streak of light that sweeps across, clipped to the banner's own shape by a mask of the art */
 .title-shine {
   position: absolute; inset: 0; pointer-events: none;
   -webkit-mask: var(--banner) center / 100% 100% no-repeat; mask: var(--banner) center / 100% 100% no-repeat;
-  background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.95) 50%, transparent 64%) -120% 0 / 60% 100% no-repeat;
-  mix-blend-mode: screen;
-  animation: title-sweep 4.2s ease-in-out infinite;
+  overflow: hidden;
 }
-@keyframes title-sweep { 0%, 35% { background-position: -120% 0; } 80%, 100% { background-position: 220% 0; } }
+/* the streak is its own layer moved with transform, so the sweep never repaints the logo */
+.title-shine::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 60%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
+  will-change: transform; animation: title-sweep 4.2s ease-in-out infinite;
+}
+@keyframes title-sweep { 0%, 35% { transform: translateX(-110%); } 80%, 100% { transform: translateX(180%); } }
 .title-sparkle {
   position: absolute; line-height: 1; color: #FFF6D0; translate: -50% -50%; pointer-events: none;
   text-shadow: 0 0 8px rgba(255, 230, 150, 0.95), 0 0 16px rgba(255, 200, 90, 0.7);
   animation: glint 2.8s ease-in-out infinite;
+}
+/* the IT PARTY logo (1000×772): taller than the old banner, so narrower; it stays still */
+.title-banner.is-logo { width: min(72%, 300px); }
+/* lanterns (300×629) hang in front of the logo's outer cloud scrolls, level with "IT" and "Y", and sway from their ring */
+.title-lantern {
+  position: absolute; top: 36%; width: 16%; aspect-ratio: 300 / 629; pointer-events: none;
+  transform-origin: 50% 4%; animation: title-lantern-swing 2.8s ease-in-out infinite alternate; will-change: transform;
+}
+.title-lantern.is-l { left: -7%; }
+.title-lantern.is-r { right: -7%; animation-duration: 3.3s; animation-delay: -1.4s; }
+.title-lantern.is-r img { transform: scaleX(-1); }
+.title-lantern img {
+  position: relative; display: block; width: 100%; height: 100%;
+  filter: drop-shadow(0 0 8px rgba(255, 180, 70, 0.95)) drop-shadow(0 4px 6px rgba(10, 4, 40, 0.45));
+}
+@keyframes title-lantern-swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+/* the candle light: a warm halo centred on the lantern's body that flickers */
+.title-lantern-light {
+  position: absolute; left: 50%; top: 42%; width: 340%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 220, 120, 0.85), rgba(255, 140, 50, 0.45) 40%, rgba(255, 90, 40, 0.12) 70%, transparent);
+  will-change: transform, opacity; animation: lantern-flicker 2.3s linear infinite;
+}
+.title-lantern.is-r .title-lantern-light { animation-delay: -0.9s; }
+@keyframes lantern-flicker {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  18% { opacity: 1; transform: scale(1.06); }
+  31% { opacity: 0.7; transform: scale(0.96); }
+  47% { opacity: 0.95; transform: scale(1.03); }
+  63% { opacity: 0.75; transform: scale(0.98); }
+  80% { opacity: 1; transform: scale(1.05); }
+}
+/* outside the lobby scene too (the host's login page) */
+@media (prefers-reduced-motion: reduce) {
+  .title-lantern, .title-lantern-light { animation: none; }
 }
 
 /* ---------- join form (floats directly on the scene) ---------- */
@@ -202,17 +245,21 @@ html.lobby-active, html.lobby-active body { overscroll-behavior: none; }
 }
 
 /* Both input panels glow all the time with a slow breathing pulse. Typing, focus and completing
-   the code do NOT change the glow; only an error turns it red. Both keep the soft dark drop shadow underneath. */
+   the code do NOT change the glow; only an error turns it red. Both keep the soft dark drop shadow underneath.
+   The pulse fades a copy of the art that carries the bright glow (::before, under the inputs) in and out:
+   animating `filter` itself repainted the whole panel every frame, a big part of the join page's stutter. */
 .code-panel, .nick-panel {
-  filter: drop-shadow(0 0 9px rgba(255, 196, 60, 0.75)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45));
+  filter: drop-shadow(0 0 6px rgba(255, 196, 60, 0.5)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45));
+}
+.code-panel::before, .nick-panel::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: inherit;
+  filter: drop-shadow(0 0 12px rgba(255, 210, 90, 1)); will-change: opacity;
   animation: input-glow 2.8s ease-in-out infinite alternate;
 }
-@keyframes input-glow {
-  from { filter: drop-shadow(0 0 6px rgba(255, 196, 60, 0.5)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45)); }
-  to { filter: drop-shadow(0 0 14px rgba(255, 210, 90, 1)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45)); }
-}
+@keyframes input-glow { from { opacity: 0; } to { opacity: 1; } }
+.code-panel.is-invalid::before, .nick-panel.is-invalid::before { display: none; }
 .code-panel.is-invalid, .nick-panel.is-invalid {
-  animation: none; filter: drop-shadow(0 0 6px rgba(255, 70, 55, 1)) drop-shadow(0 0 16px rgba(240, 50, 40, 0.95)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45));
+  filter: drop-shadow(0 0 6px rgba(255, 70, 55, 1)) drop-shadow(0 0 16px rgba(240, 50, 40, 0.95)) drop-shadow(0 6px 10px rgba(10, 4, 40, 0.45));
 }
 .nick-field { position: absolute; display: flex; align-items: center; }
 .nick-input {

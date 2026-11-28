@@ -37,6 +37,11 @@ export class RoomManager {
     return room;
   }
 
+  /** Forget a closed room (its code can be handed out again later). */
+  deleteRoom(code: string) {
+    this.store.delete(code);
+  }
+
   getRoom(code: string) {
     return this.store.get(code);
   }

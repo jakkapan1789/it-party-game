@@ -1,21 +1,21 @@
 import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Join from './pages/Join';
 import PlayerRoom from './pages/PlayerRoom';
 // Host/dev pages load on demand so phones only download the player bundle.
 const AdminRoom = lazy(() => import('./pages/AdminRoom'));
-const AdminQuestions = lazy(() => import('./pages/AdminQuestions'));
-const AdminQuizQuestions = lazy(() => import('./pages/AdminQuizQuestions'));
 const AdminGames = lazy(() => import('./pages/AdminGames'));
 const AdminGamePackages = lazy(() => import('./pages/AdminGamePackages'));
+const AdminPackageDetail = lazy(() => import('./pages/AdminPackageDetail'));
 const AdminReport = lazy(() => import('./pages/AdminReport'));
 const PingPage = lazy(() => import('./pages/PingPage'));
 const Styleguide = lazy(() => import('./pages/Styleguide'));
 import { NightScene } from './design';
-import { installAudioUnlock } from './lib/sfx';
+import { installAdminClickSound, installAudioUnlock } from './lib/sfx';
 
 installAudioUnlock();
+installAdminClickSound();
 
 export default function App() {
   return (
@@ -27,10 +27,12 @@ export default function App() {
         <Route path="/" element={<Join />} />
         <Route path="/play" element={<PlayerRoom />} />
         <Route path="/admin" element={<AdminRoom />} />
-        <Route path="/admin/questions" element={<AdminQuestions />} />
-        <Route path="/admin/quiz-questions" element={<AdminQuizQuestions />} />
+        {/* the old bank editors: questions are now edited per package */}
+        <Route path="/admin/questions" element={<Navigate to="/admin/games/pickImage" replace />} />
+        <Route path="/admin/quiz-questions" element={<Navigate to="/admin/games/quiz" replace />} />
         <Route path="/admin/games" element={<AdminGames />} />
         <Route path="/admin/games/:gameId" element={<AdminGamePackages />} />
+        <Route path="/admin/games/:gameId/:packageId" element={<AdminPackageDetail />} />
         <Route path="/admin/report" element={<AdminReport />} />
         <Route path="/ping" element={<PingPage />} />
         <Route path="/styleguide" element={<Styleguide />} />

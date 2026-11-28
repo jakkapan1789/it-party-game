@@ -2,8 +2,7 @@ import {
   leaderFrameUrl,
   noticeBannerUrl,
   promptBannerUrl,
-  quizFrameAUrl,
-  quizFrameBUrl,
+  quizFrameUrl,
   rankBadgeUrls,
   resultFrameUrl,
   scoreboardFrameUrl,
@@ -15,8 +14,7 @@ import {
 
 /** Art the in-game screens paint with. The lobby doesn't use it, so it would otherwise only start loading when the first question pops up. */
 export const IN_GAME_ART = [
-  quizFrameAUrl,
-  quizFrameBUrl,
+  quizFrameUrl,
   timerFrameUrl,
   promptBannerUrl,
   submitBannerUrl,

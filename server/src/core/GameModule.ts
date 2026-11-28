@@ -14,7 +14,7 @@ export interface GameModule<S = unknown> {
   listQuestions(): { id: string; label: string }[];
 
   /** Load content and build per-room state. Throw if there is nothing playable. */
-  /** `questionIds` limits the set (bank order kept), `shuffle` randomises it. Throws if nothing is left to play. */
+  /** `questionIds` picks the questions and their order (ids missing from the bank are skipped), `shuffle` randomises it. Throws if nothing is left to play. */
   onStart(sel?: { questionIds?: string[]; shuffle?: boolean }): { state: S; total: number };
 
   /** Prepare round `index` (e.g. shuffle per-player). */

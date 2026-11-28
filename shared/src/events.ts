@@ -26,6 +26,8 @@ export interface ClientToServerEvents {
 
   'admin:auth': (p: { pin: string }) => void;
   'admin:createRoom': () => void;
+  /** Close the host's room for good: every player is sent back to the join page and the code stops working. */
+  'admin:closeRoom': () => void;
   'admin:reconnect': (p: { roomCode: string }) => void;
   'admin:kick': (p: { playerId: string }) => void;
   /** Start the game; `packageId` = a saved package, else every question of `moduleId` (default game if none). */
@@ -47,6 +49,8 @@ export interface ServerToClientEvents {
 
   'admin:authed': () => void;
   'player:kicked': () => void;
+  /** The host closed the room (sent to its players and host sockets); the room no longer exists. */
+  'room:closed': () => void;
 
   /** Full snapshot, sent on join / reconnect. */
   'room:state': (s: RoomState) => void;

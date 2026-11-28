@@ -3,7 +3,7 @@
 import { io } from 'socket.io-client';
 
 const url = `http://localhost:${process.env.PORT ?? 3000}`;
-const PIN = process.env.ADMIN_PIN ?? '1234';
+const PIN = process.env.ADMIN_PIN ?? '123456';
 const mk = () => io(url, { transports: ['websocket'] });
 const once = (s, ev, ms = 2000) =>
   new Promise((res, rej) => {
@@ -127,6 +127,23 @@ admin.emit('admin:reconnect', { roomCode });
 const list3 = await list3P;
 check('the left player is gone from the host list (only the new one is there)', list3.players.filter((p) => p.nickname === 'ลาก่อน').length === 1);
 d2.disconnect();
+
+// ---- closing the room: everyone is told, the code stops working ----
+b.emit('admin:closeRoom');
+check('player cannot close the room', (await once(b, 'error')).code === 'UNAUTHORIZED');
+const closedA = once(a2, 'room:closed');
+const closedB = once(b, 'room:closed');
+const closedHost = once(admin, 'room:closed');
+admin.emit('admin:closeRoom');
+await Promise.all([closedA, closedB, closedHost]);
+check('closing the room tells every player and the host', true);
+const e = mk();
+await once(e, 'connect');
+e.emit('player:join', { roomCode, nickname: 'มาสาย', avatarId: 1 });
+check('a closed room cannot be joined', (await once(e, 'error')).code === 'ROOM_NOT_FOUND');
+admin.emit('admin:reconnect', { roomCode });
+check('the host cannot reconnect to a closed room', (await once(admin, 'error')).code === 'ROOM_NOT_FOUND');
+e.disconnect();
 
 [admin, a2, b].forEach((s) => s.disconnect());
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

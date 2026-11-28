@@ -114,7 +114,7 @@ export interface LeaderboardPayload {
 }
 
 export interface EndedPayload {
-  /** Final standings, best first: everyone up to 100 players (the host podium only uses the first three). */
+  /** Final standings, best first: everyone up to 100 players (host and phones show the same framed list). */
   top: LeaderboardEntry[];
   you?: { rank: number; score: number };
   playerCount: number;

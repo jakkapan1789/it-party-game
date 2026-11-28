@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
 import type { PickImageQuestionView, PickImageRevealView } from '@ng/shared';
 import type { GameModule } from '../../core/GameModule';
-import { DATA_DIR } from '../../paths';
+import { getDoc } from '../../store/persist';
 
 const DEFAULT_TIME_SEC = 10;
 const BASE_POINTS = 500;
@@ -38,12 +36,9 @@ const shuffled = <T>(a: T[]): T[] => {
   return r;
 };
 
-export const QUESTIONS_FILE = path.join(DATA_DIR, 'game1-questions.json');
-
-/** Re-read on every game start so edited question sets apply without a restart. */
+/** The saved bank (in memory, see store/persist), checked on every game start. */
 export function loadQuestions(): Question[] {
-  const raw = JSON.parse(readFileSync(QUESTIONS_FILE, 'utf8'));
-  return z.array(questionSchema).min(1).parse(raw);
+  return z.array(questionSchema).min(1).parse(getDoc('game1-questions'));
 }
 
 const orderedImages = (q: Question, ids?: string[]) =>
@@ -63,7 +58,9 @@ export const pickImage: GameModule<State> = {
 
   onStart(sel) {
     const all = loadQuestions();
-    const picked = sel?.questionIds?.length ? all.filter((q) => sel.questionIds!.includes(q.id)) : all;
+    // a package plays in its own order; ids deleted from the bank since are skipped
+    const byId = new Map(all.map((q) => [q.id, q]));
+    const picked = sel?.questionIds?.length ? sel.questionIds.flatMap((id) => byId.get(id) ?? []) : all;
     if (picked.length === 0) throw new Error('no matching questions');
     const questions = sel?.shuffle ? shuffled(picked) : picked;
     return { state: { questions, orders: new Map() }, total: questions.length };
