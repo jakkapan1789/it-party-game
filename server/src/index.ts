@@ -14,6 +14,7 @@ import { GameController } from './core/GameController';
 import { gameModules, DEFAULT_GAME_ID } from './games';
 import type { SocketData } from './core/socketTypes';
 import { adminApi } from './http/adminApi';
+import { loadPackages } from './packages';
 import { initStore, storageName } from './store/persist';
 import { CLIENT_DIST, ROOT, UPLOADS_DIR } from './paths';
 import path from 'node:path';
@@ -40,6 +41,17 @@ app.use(compression());
 app.get('/api/health', (_req, res) => res.json({ ok: true, serverNow: Date.now() }));
 // Lets the admin page build a QR URL that phones on the LAN can actually reach.
 app.get('/api/lan', (_req, res) => res.json({ ips: lanIps(), publicUrl: process.env.PUBLIC_URL ?? null }));
+// Pictures the games will show, for phones to download while they sit on the join page / in the lobby.
+// Image URLs only (no prompts, no answers). Questions some saved package plays come first; capped so a big
+// bank doesn't make 200 phones pull everything over the venue Wi-Fi.
+const PRELOAD_MAX = 120;
+app.get('/api/preload', (_req, res) => {
+  const used = new Set(loadPackages().flatMap((p) => p.questionIds));
+  const all = [...gameModules.values()].flatMap((m) => m.images?.() ?? []);
+  const ordered = [...all.filter((i) => used.has(i.questionId)), ...all.filter((i) => !used.has(i.questionId))];
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.json({ images: [...new Set(ordered.map((i) => i.src))].slice(0, PRELOAD_MAX) });
+});
 app.use(adminApi((code) => rooms.getRoom(code)));
 // Uploaded files get random never-reused names (see adminApi), so they can be cached forever.
 const UPLOAD_NAME = /[\\/][0-9a-f]{18}\.\w+$/;

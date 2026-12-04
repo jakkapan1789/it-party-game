@@ -25,7 +25,8 @@ import { loadSelection, resolveSelection, startOnReturn, useCatalog } from '../l
 import { IN_GAME_ART, warmImages } from '../lib/preload';
 import { SLOT_H, SLOT_W, SLOT_X, SLOT_Y } from '../lobby/RoomCodeInput';
 
-type Stage = 'login' | 'menu' | 'room';
+/** `resume`: coming back to /admin already signed in, waiting for the server to confirm (shows only the backdrop). */
+type Stage = 'login' | 'resume' | 'menu' | 'room';
 
 /** Base URL phones should open. On localhost we swap in the machine's LAN IP. */
 function useJoinBase() {
@@ -54,6 +55,17 @@ const RISE: Variants = {
 let introPlayed = false;
 /** The PIN is asked for once per page load (see the auth effect). */
 let pinAsked = false;
+/** Where this page was when the host last left it (to another host page), so coming back starts there. */
+let lastStage: Stage | null = null;
+/** Coming back signed in but the server never answers (it is down): give up waiting and show the PIN form. */
+const RESUME_TIMEOUT_MS = 5000;
+
+/** First screen on mount. A fresh open always asks for the PIN; coming back with it saved goes straight to the
+ *  menu, or waits on a blank backdrop for the room to come back, instead of flashing the PIN form meanwhile. */
+function initialStage(): Stage {
+  if (!pinAsked || !adminPin.get()) return 'login';
+  return lastStage === 'menu' ? 'menu' : 'resume';
+}
 
 export default function AdminRoom() {
   const nav = useNavigate();
@@ -62,7 +74,15 @@ export default function AdminRoom() {
   useEffect(() => {
     introPlayed = true;
   }, []);
-  const [stage, setStage] = useState<Stage>('login');
+  const [stage, setStage] = useState<Stage>(initialStage);
+  useEffect(() => {
+    if (stage !== 'resume') lastStage = stage;
+  }, [stage]);
+  useEffect(() => {
+    if (stage !== 'resume') return;
+    const t = setTimeout(() => setStage('login'), RESUME_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [stage]);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   // wrong / incomplete PIN: shown only by the red, shaking boxes (the text is for screen readers)
@@ -185,6 +205,9 @@ export default function AdminRoom() {
     adminRoom.clear();
     create();
   };
+
+  // signed in and on the way back into the room: keep to the painted backdrop until the room shows up
+  if (stage === 'resume' || (stage === 'room' && !feed.roomCode)) return <HostShell><div className="min-h-dvh" /></HostShell>;
 
   if (stage !== 'room' || !feed.roomCode) {
     return (

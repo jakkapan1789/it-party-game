@@ -56,6 +56,14 @@ export const pickImage: GameModule<State> = {
     }
   },
 
+  images() {
+    try {
+      return loadQuestions().flatMap((q) => q.images.map((i) => ({ questionId: q.id, src: i.src })));
+    } catch {
+      return [];
+    }
+  },
+
   onStart(sel) {
     const all = loadQuestions();
     // a package plays in its own order; ids deleted from the bank since are skipped

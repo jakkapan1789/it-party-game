@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AVATAR_COUNT, NICKNAME_MAX, ROOM_CODE_LENGTH } from '@ng/shared';
 import { socket } from '../lib/socket';
 import { loadPlayerSession, savePlayerSession } from '../lib/session';
+import { warmPlayerAssets } from '../lib/preload';
 import { th } from '../i18n/th';
 import type { AlertMessage } from '../lobby/AlertToast';
 import { NewYearLobby } from '../lobby/NewYearLobby';
@@ -28,10 +29,14 @@ export default function Join() {
   const [errorField, setErrorField] = useState<'code' | 'nickname'>();
   const [errorTick, setErrorTick] = useState(0); // bumps on every refusal → the red field shakes again
 
-  // Already in a room on this device → go straight back (reconnect).
+  // Already in a room on this device → straight back (reconnect). Checked while rendering, not in an effect,
+  // so the join form never flashes up first (e.g. after pressing Back).
+  const [inRoom] = useState(() => !!loadPlayerSession());
+
+  // Start downloading the waiting-room, in-game and question art while they type their code and name.
   useEffect(() => {
-    if (loadPlayerSession()) nav('/play', { replace: true });
-  }, [nav]);
+    if (!inRoom) warmPlayerAssets();
+  }, [inRoom]);
 
   useEffect(() => {
     socket.connect();
@@ -85,6 +90,8 @@ export default function Join() {
     setNickname(v.slice(0, NICKNAME_MAX));
     if (errorField === 'nickname') clearError();
   };
+
+  if (inRoom) return <Navigate to="/play" replace />;
 
   return (
     <NewYearLobby

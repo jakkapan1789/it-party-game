@@ -12,6 +12,8 @@ export interface GameModule<S = unknown> {
   title: string;
   /** The questions available right now (id + short label, never the answer), for the games page. */
   listQuestions(): { id: string; label: string }[];
+  /** Pictures its questions show (no answers), so phones can download them before the game. Optional. */
+  images?(): { questionId: string; src: string }[];
 
   /** Load content and build per-room state. Throw if there is nothing playable. */
   /** `questionIds` picks the questions and their order (ids missing from the bank are skipped), `shuffle` randomises it. Throws if nothing is left to play. */
