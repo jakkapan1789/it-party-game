@@ -53,18 +53,14 @@ const RISE: Variants = {
 };
 /** The entrance plays once per page load. */
 let introPlayed = false;
-/** The PIN is asked for once per page load (see the auth effect). */
-let pinAsked = false;
-/** Where this page was when the host last left it (to another host page), so coming back starts there. */
-let lastStage: Stage | null = null;
 /** Coming back signed in but the server never answers (it is down): give up waiting and show the PIN form. */
 const RESUME_TIMEOUT_MS = 5000;
 
-/** First screen on mount. A fresh open always asks for the PIN; coming back with it saved goes straight to the
- *  menu, or waits on a blank backdrop for the room to come back, instead of flashing the PIN form meanwhile. */
+/** First screen on mount. With the PIN saved (same tab: a refresh or another host page) the host goes straight to
+ *  the menu, or waits on a blank backdrop for their room to come back, instead of flashing the PIN form meanwhile. */
 function initialStage(): Stage {
-  if (!pinAsked || !adminPin.get()) return 'login';
-  return lastStage === 'menu' ? 'menu' : 'resume';
+  if (!adminPin.get()) return 'login';
+  return adminRoom.get() ? 'resume' : 'menu';
 }
 
 export default function AdminRoom() {
@@ -75,9 +71,6 @@ export default function AdminRoom() {
     introPlayed = true;
   }, []);
   const [stage, setStage] = useState<Stage>(initialStage);
-  useEffect(() => {
-    if (stage !== 'resume') lastStage = stage;
-  }, [stage]);
   useEffect(() => {
     if (stage !== 'resume') return;
     const t = setTimeout(() => setStage('login'), RESUME_TIMEOUT_MS);
@@ -120,10 +113,8 @@ export default function AdminRoom() {
   }, [stage]);
 
   useEffect(() => {
-    // Opening /admin fresh (first open or refresh) always asks for the PIN: forget the one saved earlier in this
-    // tab. Coming back from another host page in the same visit, or a dropped connection, still signs in by itself.
-    if (!pinAsked) adminPin.clear();
-    pinAsked = true;
+    // A refresh, another host page or a dropped connection signs in again by itself (the PIN is kept for the tab)
+    // and goes back into the host's room, so the players waiting in it are never left behind.
     const auth = () => {
       const saved = adminPin.get();
       if (saved) socket.emit('admin:auth', { pin: saved });

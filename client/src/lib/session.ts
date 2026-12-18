@@ -40,14 +40,16 @@ export function loadPlayerSession(): PlayerSession | null {
 export const savePlayerSession = (s: PlayerSession) => write(globalThis.localStorage, PLAYER_KEY, JSON.stringify(s));
 export const clearPlayerSession = () => write(globalThis.localStorage, PLAYER_KEY, null);
 
-// Admin credentials live in sessionStorage so they die with the tab.
+// The admin PIN lives in sessionStorage: it survives a refresh but dies with the tab.
 export const adminPin = {
   get: () => read(globalThis.sessionStorage, ADMIN_PIN_KEY),
   set: (v: string) => write(globalThis.sessionStorage, ADMIN_PIN_KEY, v),
   clear: () => write(globalThis.sessionStorage, ADMIN_PIN_KEY, null),
 };
+// The host's room code lives in localStorage: after closing the tab (or the browser) and signing in again, the
+// host lands back in the same room. A room the server no longer has is forgotten (ROOM_NOT_FOUND).
 export const adminRoom = {
-  get: () => read(globalThis.sessionStorage, ADMIN_ROOM_KEY),
-  set: (v: string) => write(globalThis.sessionStorage, ADMIN_ROOM_KEY, v),
-  clear: () => write(globalThis.sessionStorage, ADMIN_ROOM_KEY, null),
+  get: () => read(globalThis.localStorage, ADMIN_ROOM_KEY),
+  set: (v: string) => write(globalThis.localStorage, ADMIN_ROOM_KEY, v),
+  clear: () => write(globalThis.localStorage, ADMIN_ROOM_KEY, null),
 };
